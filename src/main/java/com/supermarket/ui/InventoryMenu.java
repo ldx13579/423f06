@@ -2,19 +2,19 @@ package com.supermarket.ui;
 
 import com.supermarket.entity.Product;
 import com.supermarket.service.InventoryService;
-import com.supermarket.service.ProductService;
 import com.supermarket.util.DateUtil;
+import com.supermarket.util.StringUtils;
 
 import java.util.List;
 
-public class InventoryMenu {
+public class InventoryMenu extends BaseMenu {
     private InventoryService inventoryService = new InventoryService();
-    private ProductService productService = new ProductService();
 
+    @Override
     public void show() {
         while (true) {
             showMenu();
-            int choice = Main.getIntInput("请选择操作：");
+            int choice = Main.getMenuChoice("请选择操作：", 0, 3);
             
             switch (choice) {
                 case 1:
@@ -28,8 +28,6 @@ public class InventoryMenu {
                     break;
                 case 0:
                     return;
-                default:
-                    System.out.println("无效的选择，请重新输入！");
             }
         }
     }
@@ -65,8 +63,8 @@ public class InventoryMenu {
                 System.out.printf("%-6d %-12s %-15s %-10s %-8d %-8d %s\n",
                     p.getId(),
                     p.getBarcode(),
-                    truncate(p.getName(), 15),
-                    truncate(p.getCategory(), 10),
+                    StringUtils.truncate(p.getName(), 15),
+                    StringUtils.truncate(p.getCategory(), 10),
                     p.getStock(),
                     p.getMinStock(),
                     p.getStock() == 0 ? "【缺货】" : "【不足】"
@@ -84,8 +82,8 @@ public class InventoryMenu {
         System.out.println("              保质期临近预警");
         System.out.println("===============================================");
         
-        int warningDays = Main.getIntInput("请输入预警天数（默认7天）：");
-        if (warningDays <= 0) {
+        int warningDays = Main.getIntInput("请输入预警天数（默认7天）：", 1, 365);
+        if (warningDays == -1) {
             warningDays = 7;
         }
         
@@ -114,8 +112,8 @@ public class InventoryMenu {
                 System.out.printf("%-6d %-12s %-15s %-10s %-8d %-12s %-10d %s\n",
                     p.getId(),
                     p.getBarcode(),
-                    truncate(p.getName(), 15),
-                    truncate(p.getCategory(), 10),
+                    StringUtils.truncate(p.getName(), 15),
+                    StringUtils.truncate(p.getCategory(), 10),
                     p.getStock(),
                     DateUtil.formatDate(p.getExpirationDate()),
                     daysRemaining,
@@ -137,15 +135,5 @@ public class InventoryMenu {
         inventoryService.displayInventoryAlerts();
         
         Main.waitForEnter();
-    }
-
-    private String truncate(String str, int maxLength) {
-        if (str == null) {
-            return "";
-        }
-        if (str.length() <= maxLength) {
-            return str;
-        }
-        return str.substring(0, maxLength - 3) + "...";
     }
 }

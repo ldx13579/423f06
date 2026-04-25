@@ -2,16 +2,18 @@ package com.supermarket.ui;
 
 import com.supermarket.entity.Supplier;
 import com.supermarket.service.SupplierService;
+import com.supermarket.util.StringUtils;
 
 import java.util.List;
 
-public class SupplierMenu {
+public class SupplierMenu extends BaseMenu {
     private SupplierService supplierService = new SupplierService();
 
+    @Override
     public void show() {
         while (true) {
             showMenu();
-            int choice = Main.getIntInput("请选择操作：");
+            int choice = Main.getMenuChoice("请选择操作：", 0, 6);
             
             switch (choice) {
                 case 1:
@@ -34,8 +36,6 @@ public class SupplierMenu {
                     break;
                 case 0:
                     return;
-                default:
-                    System.out.println("无效的选择，请重新输入！");
             }
         }
     }
@@ -57,12 +57,7 @@ public class SupplierMenu {
     private void addSupplier() {
         System.out.println("\n--- 添加供应商 ---");
         
-        String name = Main.getStringInput("请输入供应商名称：");
-        if (name.isEmpty()) {
-            System.out.println("供应商名称不能为空！");
-            Main.waitForEnter();
-            return;
-        }
+        String name = Main.getNonEmptyStringInput("请输入供应商名称：");
         
         String contactPerson = Main.getStringInput("请输入联系人：");
         String phone = Main.getStringInput("请输入联系电话：");
@@ -85,7 +80,7 @@ public class SupplierMenu {
     private void updateSupplier() {
         System.out.println("\n--- 修改供应商 ---");
         
-        long id = Main.getIntInput("请输入要修改的供应商ID：");
+        long id = Main.getIntInput("请输入要修改的供应商ID：", 1, null);
         Supplier supplier = supplierService.getSupplierById(id);
         
         if (supplier == null) {
@@ -99,32 +94,32 @@ public class SupplierMenu {
         System.out.println("\n请输入新的信息（直接回车保留原值）：");
         
         String name = Main.getStringInput("供应商名称(" + supplier.getName() + ")：");
-        if (!name.isEmpty()) {
+        if (StringUtils.isNotEmpty(name)) {
             supplier.setName(name);
         }
         
         String contactPerson = Main.getStringInput("联系人(" + supplier.getContactPerson() + ")：");
-        if (!contactPerson.isEmpty()) {
+        if (StringUtils.isNotEmpty(contactPerson)) {
             supplier.setContactPerson(contactPerson);
         }
         
         String phone = Main.getStringInput("联系电话(" + supplier.getPhone() + ")：");
-        if (!phone.isEmpty()) {
+        if (StringUtils.isNotEmpty(phone)) {
             supplier.setPhone(phone);
         }
         
         String email = Main.getStringInput("邮箱(" + supplier.getEmail() + ")：");
-        if (!email.isEmpty()) {
+        if (StringUtils.isNotEmpty(email)) {
             supplier.setEmail(email);
         }
         
         String address = Main.getStringInput("地址(" + supplier.getAddress() + ")：");
-        if (!address.isEmpty()) {
+        if (StringUtils.isNotEmpty(address)) {
             supplier.setAddress(address);
         }
         
         String supplyCategory = Main.getStringInput("供应品类(" + supplier.getSupplyCategory() + ")：");
-        if (!supplyCategory.isEmpty()) {
+        if (StringUtils.isNotEmpty(supplyCategory)) {
             supplier.setSupplyCategory(supplyCategory);
         }
         
@@ -141,7 +136,7 @@ public class SupplierMenu {
     private void deleteSupplier() {
         System.out.println("\n--- 删除供应商 ---");
         
-        long id = Main.getIntInput("请输入要删除的供应商ID：");
+        long id = Main.getIntInput("请输入要删除的供应商ID：", 1, null);
         Supplier supplier = supplierService.getSupplierById(id);
         
         if (supplier == null) {
@@ -152,8 +147,7 @@ public class SupplierMenu {
         
         displaySupplier(supplier);
         
-        String confirm = Main.getStringInput("确定要删除该供应商吗？(y/n)：");
-        if (confirm.equalsIgnoreCase("y")) {
+        if (Main.confirm("确定要删除该供应商吗")) {
             supplierService.deleteSupplier(id);
             System.out.println("供应商删除成功！");
         } else {
@@ -195,7 +189,7 @@ public class SupplierMenu {
     private void viewCooperationRecord() {
         System.out.println("\n--- 查看合作记录 ---");
         
-        long id = Main.getIntInput("请输入供应商ID：");
+        long id = Main.getIntInput("请输入供应商ID：", 1, null);
         Supplier supplier = supplierService.getSupplierById(id);
         
         if (supplier == null) {
@@ -208,8 +202,7 @@ public class SupplierMenu {
         System.out.println("---------------------------------------");
         System.out.println("合作记录：");
         
-        if (supplier.getCooperationRecord() == null || 
-            supplier.getCooperationRecord().isEmpty()) {
+        if (StringUtils.isEmpty(supplier.getCooperationRecord())) {
             System.out.println("暂无合作记录");
         } else {
             System.out.println(supplier.getCooperationRecord());
@@ -228,11 +221,11 @@ public class SupplierMenu {
         for (Supplier s : suppliers) {
             System.out.printf("%-6d %-15s %-10s %-15s %-15s %-15s\n",
                 s.getId(),
-                truncate(s.getName(), 15),
-                truncate(s.getContactPerson(), 10),
-                truncate(s.getPhone(), 15),
-                truncate(s.getSupplyCategory(), 15),
-                truncate(s.getAddress(), 15)
+                StringUtils.truncate(s.getName(), 15),
+                StringUtils.truncate(s.getContactPerson(), 10),
+                StringUtils.truncate(s.getPhone(), 15),
+                StringUtils.truncate(s.getSupplyCategory(), 15),
+                StringUtils.truncate(s.getAddress(), 15)
             );
         }
         System.out.println("-----------------------------------------------------------------------------------------------");
@@ -249,15 +242,5 @@ public class SupplierMenu {
         System.out.println("地址: " + supplier.getAddress());
         System.out.println("供应品类: " + supplier.getSupplyCategory());
         System.out.println("---------------------------------------");
-    }
-
-    private String truncate(String str, int maxLength) {
-        if (str == null) {
-            return "";
-        }
-        if (str.length() <= maxLength) {
-            return str;
-        }
-        return str.substring(0, maxLength - 3) + "...";
     }
 }

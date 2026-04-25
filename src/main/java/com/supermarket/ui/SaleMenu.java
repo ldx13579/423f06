@@ -1,23 +1,26 @@
 package com.supermarket.ui;
 
+import com.supermarket.entity.DiscountType;
 import com.supermarket.entity.Product;
 import com.supermarket.entity.SaleItem;
 import com.supermarket.entity.SaleOrder;
 import com.supermarket.service.ProductService;
 import com.supermarket.service.SaleService;
 import com.supermarket.util.DateUtil;
+import com.supermarket.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
 
-public class SaleMenu {
+public class SaleMenu extends BaseMenu {
     private SaleService saleService = new SaleService();
     private ProductService productService = new ProductService();
 
+    @Override
     public void show() {
         while (true) {
             showMenu();
-            int choice = Main.getIntInput("请选择操作：");
+            int choice = Main.getMenuChoice("请选择操作：", 0, 3);
             
             switch (choice) {
                 case 1:
@@ -31,8 +34,6 @@ public class SaleMenu {
                     break;
                 case 0:
                     return;
-                default:
-                    System.out.println("无效的选择，请重新输入！");
             }
         }
     }
@@ -54,7 +55,7 @@ public class SaleMenu {
         System.out.println("===============================================");
         
         String cashier = Main.getStringInput("请输入收银员名称：");
-        if (cashier.isEmpty()) {
+        if (StringUtils.isEmpty(cashier)) {
             cashier = "收银员";
         }
         
@@ -84,7 +85,7 @@ public class SaleMenu {
             System.out.println("5. 结算付款");
             System.out.println("0. 取消");
             
-            int action = Main.getIntInput("请选择操作：");
+            int action = Main.getMenuChoice("请选择操作：", 0, 5);
             
             switch (action) {
                 case 1:
@@ -111,8 +112,6 @@ public class SaleMenu {
                 case 0:
                     System.out.println("已取消销售");
                     return;
-                default:
-                    System.out.println("无效的选择！");
             }
         }
     }
@@ -173,8 +172,8 @@ public class SaleMenu {
                 item.getQuantity() + " - 小计: ￥" + item.getSubtotal());
         }
         
-        int index = Main.getIntInput("请输入要删除的商品序号：");
-        if (index < 1 || index > order.getItems().size()) {
+        int index = Main.getIntInput("请输入要删除的商品序号：", 1, order.getItems().size());
+        if (index == -1) {
             System.out.println("无效的序号！");
             return;
         }
@@ -196,8 +195,8 @@ public class SaleMenu {
                 item.getQuantity() + " - 小计: ￥" + item.getSubtotal());
         }
         
-        int index = Main.getIntInput("请输入要修改的商品序号：");
-        if (index < 1 || index > order.getItems().size()) {
+        int index = Main.getIntInput("请输入要修改的商品序号：", 1, order.getItems().size());
+        if (index == -1) {
             System.out.println("无效的序号！");
             return;
         }
@@ -205,14 +204,10 @@ public class SaleMenu {
         SaleItem item = order.getItems().get(index - 1);
         Product product = productService.getProductByBarcode(item.getBarcode());
         
-        int newQuantity = Main.getIntInput("请输入新的数量（当前：" + item.getQuantity() + "）：");
-        if (newQuantity <= 0) {
-            System.out.println("数量必须大于0！");
-            return;
-        }
-        
-        if (product != null && product.getStock() < newQuantity) {
-            System.out.println("库存不足！当前库存：" + product.getStock() + " 件");
+        int maxQuantity = (product != null) ? product.getStock() : Integer.MAX_VALUE;
+        int newQuantity = Main.getIntInput("请输入新的数量（当前：" + item.getQuantity() + "）：", 1, maxQuantity);
+        if (newQuantity == -1) {
+            System.out.println("数量无效！");
             return;
         }
         
@@ -222,32 +217,23 @@ public class SaleMenu {
 
     private void applyDiscount(SaleOrder order) {
         System.out.println("\n--- 应用优惠 ---");
-        System.out.println("1. 固定金额优惠");
-        System.out.println("2. 折扣率优惠（如9折输入90）");
+        DiscountType.displayOptions();
         
-        int discountType = Main.getIntInput("请选择优惠类型：");
+        int choice = Main.getMenuChoice("请选择优惠类型：", 1, 2);
+        DiscountType discountType = DiscountType.fromCode(choice);
         
         switch (discountType) {
-            case 1:
-                double discountAmount = Main.getDoubleInput("请输入优惠金额：");
-                if (discountAmount < 0) {
-                    System.out.println("优惠金额不能为负数！");
-                    return;
-                }
+            case FIXED_AMOUNT:
+                double discountAmount = Main.getDoubleInput("请输入优惠金额：", 0.0, order.getTotalAmount().doubleValue());
                 saleService.applyDiscount(order, BigDecimal.valueOf(discountAmount));
                 System.out.println("优惠已应用！优惠金额：￥" + discountAmount);
                 break;
-            case 2:
-                int discountPercentage = Main.getIntInput("请输入折扣率（如9折输入90）：");
-                if (discountPercentage < 0 || discountPercentage > 100) {
-                    System.out.println("折扣率必须在0-100之间！");
-                    return;
-                }
+                
+            case PERCENTAGE:
+                int discountPercentage = Main.getIntInput("请输入折扣率（如9折输入90）：", 0, 100);
                 saleService.applyPercentageDiscount(order, discountPercentage);
                 System.out.println("优惠已应用！折扣：" + discountPercentage + "折");
                 break;
-            default:
-                System.out.println("无效的选择！");
         }
     }
 
@@ -255,13 +241,8 @@ public class SaleMenu {
         System.out.println("\n--- 结算付款 ---");
         System.out.println("应付金额：￥" + order.getFinalAmount());
         
-        double received = Main.getDoubleInput("请输入实收金额：");
+        double received = Main.getDoubleInput("请输入实收金额：", order.getFinalAmount().doubleValue(), null);
         BigDecimal receivedAmount = BigDecimal.valueOf(received);
-        
-        if (receivedAmount.compareTo(order.getFinalAmount()) < 0) {
-            System.out.println("实收金额不足！");
-            return false;
-        }
         
         saleService.calculateChange(order, receivedAmount);
         System.out.println("找零金额：￥" + order.getChangeAmount());
@@ -272,7 +253,7 @@ public class SaleMenu {
         System.out.println("3. 支付宝");
         System.out.println("4. 银行卡");
         
-        int paymentChoice = Main.getIntInput("请选择：");
+        int paymentChoice = Main.getMenuChoice("请选择：", 1, 4);
         String paymentMethod;
         
         switch (paymentChoice) {
@@ -367,22 +348,12 @@ public class SaleMenu {
             System.out.printf("%-4d %-12s %-15s %-8d %-10.2f %-10.2f\n",
                 i + 1,
                 item.getBarcode(),
-                truncate(item.getProductName(), 15),
+                StringUtils.truncate(item.getProductName(), 15),
                 item.getQuantity(),
                 item.getSalePrice(),
                 item.getSubtotal()
             );
         }
         System.out.println("--------------------------------------------------------------------------------");
-    }
-
-    private String truncate(String str, int maxLength) {
-        if (str == null) {
-            return "";
-        }
-        if (str.length() <= maxLength) {
-            return str;
-        }
-        return str.substring(0, maxLength - 3) + "...";
     }
 }

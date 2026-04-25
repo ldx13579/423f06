@@ -8,19 +8,21 @@ import com.supermarket.service.ProductService;
 import com.supermarket.service.PurchaseService;
 import com.supermarket.service.SupplierService;
 import com.supermarket.util.DateUtil;
+import com.supermarket.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
 
-public class PurchaseMenu {
+public class PurchaseMenu extends BaseMenu {
     private PurchaseService purchaseService = new PurchaseService();
     private SupplierService supplierService = new SupplierService();
     private ProductService productService = new ProductService();
 
+    @Override
     public void show() {
         while (true) {
             showMenu();
-            int choice = Main.getIntInput("请选择操作：");
+            int choice = Main.getMenuChoice("请选择操作：", 0, 3);
             
             switch (choice) {
                 case 1:
@@ -34,8 +36,6 @@ public class PurchaseMenu {
                     break;
                 case 0:
                     return;
-                default:
-                    System.out.println("无效的选择，请重新输入！");
             }
         }
     }
@@ -68,7 +68,7 @@ public class PurchaseMenu {
         }
         System.out.println("---------------------------------------");
         
-        long supplierId = Main.getIntInput("请选择供应商ID：");
+        long supplierId = Main.getIntInput("请选择供应商ID：", 1, null);
         Supplier supplier = supplierService.getSupplierById(supplierId);
         
         if (supplier == null) {
@@ -78,7 +78,7 @@ public class PurchaseMenu {
         }
         
         String operator = Main.getStringInput("请输入操作员名称：");
-        if (operator.isEmpty()) {
+        if (StringUtils.isEmpty(operator)) {
             operator = "系统管理员";
         }
         
@@ -97,7 +97,7 @@ public class PurchaseMenu {
             System.out.println("3. 确认入库");
             System.out.println("0. 取消");
             
-            int action = Main.getIntInput("请选择操作：");
+            int action = Main.getMenuChoice("请选择操作：", 0, 3);
             
             switch (action) {
                 case 1:
@@ -126,8 +126,6 @@ public class PurchaseMenu {
                 case 0:
                     System.out.println("已取消采购入库");
                     return;
-                default:
-                    System.out.println("无效的选择！");
             }
         }
     }
@@ -149,7 +147,7 @@ public class PurchaseMenu {
         System.out.println("分类：" + product.getCategory());
         System.out.println("当前进价：￥" + product.getPurchasePrice());
         
-        int quantity = Main.getIntInput("请输入采购数量：");
+        int quantity = Main.getIntInput("请输入采购数量：", 1, null);
         if (quantity <= 0) {
             System.out.println("数量必须大于0！");
             return;
@@ -157,11 +155,15 @@ public class PurchaseMenu {
         
         String priceStr = Main.getStringInput("请输入采购进价（直接回车使用当前进价）：");
         BigDecimal purchasePrice;
-        if (priceStr.isEmpty()) {
+        if (StringUtils.isEmpty(priceStr)) {
             purchasePrice = product.getPurchasePrice();
         } else {
             try {
                 purchasePrice = new BigDecimal(priceStr);
+                if (purchasePrice.compareTo(BigDecimal.ZERO) < 0) {
+                    System.out.println("价格不能为负数！");
+                    return;
+                }
             } catch (NumberFormatException e) {
                 System.out.println("价格格式无效！");
                 return;
@@ -185,8 +187,8 @@ public class PurchaseMenu {
                 item.getQuantity() + " - 小计: ￥" + item.getSubtotal());
         }
         
-        int index = Main.getIntInput("请输入要删除的商品序号：");
-        if (index < 1 || index > order.getItems().size()) {
+        int index = Main.getIntInput("请输入要删除的商品序号：", 1, order.getItems().size());
+        if (index == -1) {
             System.out.println("无效的序号！");
             return;
         }
@@ -226,7 +228,7 @@ public class PurchaseMenu {
             for (PurchaseOrder o : orders) {
                 System.out.printf("%-20s %-15s %-12.2f %-12s %-20s\n",
                     o.getOrderNo(),
-                    truncate(o.getSupplierName(), 15),
+                    StringUtils.truncate(o.getSupplierName(), 15),
                     o.getTotalAmount(),
                     o.getOperator(),
                     DateUtil.formatDateTime(o.getCreateTime())
@@ -254,7 +256,7 @@ public class PurchaseMenu {
             System.out.printf("%-4d %-12s %-15s %-8d %-10.2f %-10.2f\n",
                 i + 1,
                 item.getBarcode(),
-                truncate(item.getProductName(), 15),
+                StringUtils.truncate(item.getProductName(), 15),
                 item.getQuantity(),
                 item.getPurchasePrice(),
                 item.getSubtotal()
@@ -278,15 +280,5 @@ public class PurchaseMenu {
         System.out.println("-----------------------------------------------");
         System.out.println("总金额：￥" + order.getTotalAmount());
         System.out.println("===============================================");
-    }
-
-    private String truncate(String str, int maxLength) {
-        if (str == null) {
-            return "";
-        }
-        if (str.length() <= maxLength) {
-            return str;
-        }
-        return str.substring(0, maxLength - 3) + "...";
     }
 }

@@ -3,18 +3,20 @@ package com.supermarket.ui;
 import com.supermarket.entity.Product;
 import com.supermarket.service.ProductService;
 import com.supermarket.util.DateUtil;
+import com.supermarket.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-public class ProductMenu {
+public class ProductMenu extends BaseMenu {
     private ProductService productService = new ProductService();
 
+    @Override
     public void show() {
         while (true) {
             showMenu();
-            int choice = Main.getIntInput("请选择操作：");
+            int choice = Main.getMenuChoice("请选择操作：", 0, 6);
             
             switch (choice) {
                 case 1:
@@ -37,8 +39,6 @@ public class ProductMenu {
                     break;
                 case 0:
                     return;
-                default:
-                    System.out.println("无效的选择，请重新输入！");
             }
         }
     }
@@ -60,27 +60,19 @@ public class ProductMenu {
     private void addProduct() {
         System.out.println("\n--- 添加商品 ---");
         
-        String name = Main.getStringInput("请输入商品名称：");
-        if (name.isEmpty()) {
-            System.out.println("商品名称不能为空！");
-            return;
-        }
+        String name = Main.getNonEmptyStringInput("请输入商品名称：");
         
-        String barcode = Main.getStringInput("请输入商品条码：");
-        if (barcode.isEmpty()) {
-            System.out.println("商品条码不能为空！");
-            return;
-        }
+        String barcode = Main.getNonEmptyStringInput("请输入商品条码：");
         
         String category = Main.getStringInput("请输入商品分类：");
-        double purchasePrice = Main.getDoubleInput("请输入进价：");
-        double salePrice = Main.getDoubleInput("请输入售价：");
-        int stock = Main.getIntInput("请输入初始库存：");
-        int minStock = Main.getIntInput("请输入最低库存预警线：");
+        double purchasePrice = Main.getDoubleInput("请输入进价：", 0.0, null);
+        double salePrice = Main.getDoubleInput("请输入售价：", 0.0, null);
+        int stock = Main.getIntInput("请输入初始库存：", 0, null);
+        int minStock = Main.getIntInput("请输入最低库存预警线：", 0, null);
         
         String expirationDateStr = Main.getStringInput("请输入保质期(yyyy-MM-dd，可不填)：");
         LocalDate expirationDate = null;
-        if (!expirationDateStr.isEmpty()) {
+        if (StringUtils.isNotEmpty(expirationDateStr)) {
             expirationDate = DateUtil.parseDate(expirationDateStr);
         }
         
@@ -117,17 +109,17 @@ public class ProductMenu {
         System.out.println("\n请输入新的信息（直接回车保留原值）：");
         
         String name = Main.getStringInput("商品名称(" + product.getName() + ")：");
-        if (!name.isEmpty()) {
+        if (StringUtils.isNotEmpty(name)) {
             product.setName(name);
         }
         
         String category = Main.getStringInput("商品分类(" + product.getCategory() + ")：");
-        if (!category.isEmpty()) {
+        if (StringUtils.isNotEmpty(category)) {
             product.setCategory(category);
         }
         
         String purchasePriceStr = Main.getStringInput("进价(" + product.getPurchasePrice() + ")：");
-        if (!purchasePriceStr.isEmpty()) {
+        if (StringUtils.isNotEmpty(purchasePriceStr)) {
             try {
                 product.setPurchasePrice(new BigDecimal(purchasePriceStr));
             } catch (NumberFormatException e) {
@@ -136,7 +128,7 @@ public class ProductMenu {
         }
         
         String salePriceStr = Main.getStringInput("售价(" + product.getSalePrice() + ")：");
-        if (!salePriceStr.isEmpty()) {
+        if (StringUtils.isNotEmpty(salePriceStr)) {
             try {
                 product.setSalePrice(new BigDecimal(salePriceStr));
             } catch (NumberFormatException e) {
@@ -145,7 +137,7 @@ public class ProductMenu {
         }
         
         String minStockStr = Main.getStringInput("最低库存预警线(" + product.getMinStock() + ")：");
-        if (!minStockStr.isEmpty()) {
+        if (StringUtils.isNotEmpty(minStockStr)) {
             try {
                 product.setMinStock(Integer.parseInt(minStockStr));
             } catch (NumberFormatException e) {
@@ -155,7 +147,7 @@ public class ProductMenu {
         
         String expirationDateStr = Main.getStringInput("保质期(yyyy-MM-dd，当前：" + 
             (product.getExpirationDate() != null ? DateUtil.formatDate(product.getExpirationDate()) : "无") + ")：");
-        if (!expirationDateStr.isEmpty()) {
+        if (StringUtils.isNotEmpty(expirationDateStr)) {
             product.setExpirationDate(DateUtil.parseDate(expirationDateStr));
         }
         
@@ -183,8 +175,7 @@ public class ProductMenu {
         
         displayProduct(product);
         
-        String confirm = Main.getStringInput("确定要删除该商品吗？(y/n)：");
-        if (confirm.equalsIgnoreCase("y")) {
+        if (Main.confirm("确定要删除该商品吗")) {
             productService.deleteProduct(product.getId());
             System.out.println("商品删除成功！");
         } else {
@@ -249,8 +240,8 @@ public class ProductMenu {
             System.out.printf("%-6d %-12s %-15s %-10s %-8.2f %-8.2f %-8d %-12s\n",
                 p.getId(),
                 p.getBarcode(),
-                truncate(p.getName(), 15),
-                truncate(p.getCategory(), 10),
+                StringUtils.truncate(p.getName(), 15),
+                StringUtils.truncate(p.getCategory(), 10),
                 p.getPurchasePrice(),
                 p.getSalePrice(),
                 p.getStock(),
@@ -274,15 +265,5 @@ public class ProductMenu {
         System.out.println("保质期: " + (product.getExpirationDate() != null ? 
             DateUtil.formatDate(product.getExpirationDate()) : "无"));
         System.out.println("---------------------------------------");
-    }
-
-    private String truncate(String str, int maxLength) {
-        if (str == null) {
-            return "";
-        }
-        if (str.length() <= maxLength) {
-            return str;
-        }
-        return str.substring(0, maxLength - 3) + "...";
     }
 }
